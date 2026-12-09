@@ -51,6 +51,10 @@ svg.i{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-
 .btn.ghost{border-color:transparent;box-shadow:none;background:transparent}
 .btn.ghost:hover{background:var(--subtle)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+.cats{display:flex;gap:var(--s2);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line);overflow-x:auto}
+.cats .btn{min-height:32px;padding:0 12px;box-shadow:none}
+.cats .btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--subtle)}
+.cats .btn span{color:var(--muted);font-weight:400}
 .icon-btn{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:var(--r);border:0;background:transparent;color:var(--muted)}
 .icon-btn:hover{background:var(--subtle);color:var(--ink)}
 .icon-btn.sm{width:28px;height:28px}
@@ -609,7 +613,7 @@ const S = {
   settings: store.get('soshop:settings') || { employees: [], kpi_target: 450, rate_low: 5000, rate_high: 10000 },
   budget: 0, expenses: [], strings: [], deposits: [], members: [],
   loaded: false, syncing: false, error: '', urls: {},
-  f: { expQ: '', expCat: 'all', depQ: '', depStatus: 'all' }, withImages: true, exporting: false,
+  f: { expQ: '', expCat: 'all', depQ: '', depStatus: 'all', depCat: 'all' }, withImages: true, exporting: false,
   sv: { mode: 'day', day: null, who: null }
 };
 let loadSeq = 0;
@@ -825,11 +829,13 @@ const VIEW_FN = {
   },
 
   deposits() {
-    const q = fold(S.f.depQ), stf = S.f.depStatus;
-    const rows = S.deposits.filter(x => (stf === 'all' || x.status === stf) && (!q || fold([x.customer, x.phone, x.product, x.variant, x.contact_handle, x.note].join(' ')).includes(q)));
+    const q = fold(S.f.depQ), stf = S.f.depStatus, cf = S.f.depCat;
+    const cats = DEP_CATS.filter(c => c === cf || S.deposits.some(x => x.category === c));
+    const rows = S.deposits.filter(x => (stf === 'all' || x.status === stf) && (cf === 'all' || x.category === cf) && (!q || fold([x.customer, x.phone, x.product, x.variant, x.contact_handle, x.note].join(' ')).includes(q)));
     const pending = S.deposits.filter(x => x.status === 'Đang chờ');
     return `${head('Khách đặt cọc', `Cọc đang chờ (mọi tháng) và cọc nhận/hoàn tất trong ${monthLabel(S.month).toLowerCase()} · đang giữ ${money(sum(pending, x => Number(x.amount)))}`, `<button class="btn primary" data-act="deposit-new">${ic('plus')}Thêm khách cọc</button>`)}
     <section class="card" aria-label="Danh sách khách đặt cọc">
+      ${S.deposits.length ? `<div class="cats" role="group" aria-label="Lọc theo loại sản phẩm">${[['all', 'Tất cả', S.deposits.length], ...cats.map(c => [c, c, S.deposits.filter(x => x.category === c).length])].map(([v, l, n]) => `<button class="btn" data-act="dep-cat" data-cat="${esc(v)}" aria-pressed="${v === cf}">${esc(l)} <span>${n}</span></button>`).join('')}</div>` : ''}
       <div class="toolbar">
         <label class="search">${ic('search')}<span class="sr">Tìm khách cọc</span><input id="dep-q" type="search" placeholder="Tìm tên, SĐT, sản phẩm…" value="${esc(S.f.depQ)}" data-f="depQ"></label>
         <label class="sr" for="dep-st">Lọc trạng thái</label>
@@ -1267,7 +1273,8 @@ document.addEventListener('click', async ev => {
     case 'gal-close': closeDialog('gallery'); break;
     case 'gal-step': gal.i = (gal.i + +el.dataset.k + gal.list.length) % gal.list.length; drawGallery(); $('#gallery [data-act="gal-step"][data-k="' + el.dataset.k + '"]')?.focus(); break;
     case 'clear-exp': S.f.expQ = ''; S.f.expCat = 'all'; render(); break;
-    case 'clear-dep': S.f.depQ = ''; S.f.depStatus = 'all'; render(); break;
+    case 'clear-dep': S.f.depQ = ''; S.f.depStatus = 'all'; S.f.depCat = 'all'; render(); break;
+    case 'dep-cat': S.f.depCat = el.dataset.cat; render(); break;
     case 'export': exportExcel(); break;
     case 'toggle-img': S.withImages = el.checked; break;
     case 'sv-mode': flushCounts(); S.sv.mode = el.dataset.mode; render(); break;
