@@ -1057,7 +1057,7 @@ async function fillKvVariants(input) {
   try {
     const hit = (await kvCatalog).find(([n]) => n === input.value.trim());
     dl.innerHTML = (hit ? hit[2] : []).map(v => `<option value="${esc(v)}">`).join('');
-  } catch { dl.innerHTML = ''; } // catalog failed: fillKvProducts already logged it; drop stale sizes
+  } catch (e) { dl.innerHTML = ''; console.warn('kv variants failed', e); } // drop stale sizes
 }
 function depositForm(x) {
   editing = x || null;
