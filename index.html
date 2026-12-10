@@ -1056,7 +1056,7 @@ async function fillKvVariants(input) {
   if (!input || !dl || !kvCatalog) return;
   try {
     const v = input.value.trim();
-    const hit = (await kvCatalog).find(([n, c]) => n === v || c === v);
+    const cat = await kvCatalog, hit = cat.find(([n]) => n === v) || cat.find(([, c]) => c === v); // exact name wins over code
     dl.innerHTML = (hit ? hit[2] : []).map(x => `<option value="${esc(x)}">`).join('');
   } catch (e) { dl.innerHTML = ''; console.warn('kv variants failed', e); } // drop stale sizes
 }
