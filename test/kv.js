@@ -3,6 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
   const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), errors = [];
+  try {
   for (const [w, h, mob] of [[1280, 860, false], [375, 812, true]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob, timezoneId: 'Asia/Ho_Chi_Minh' });
     await ctx.addInitScript(() => localStorage.setItem('sb-jlwayvnokaxiapfaozew-auth-token', JSON.stringify({ access_token: 'x.eyJzdWIiOiJ1MSJ9.y', token_type: 'bearer', expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, refresh_token: 'r', user: { id: 'u1', email: 'test@shop.vn', aud: 'authenticated', role: 'authenticated' } })));
@@ -30,12 +31,16 @@ const fs = require('fs');
     const vars = await pg.$$eval('#kv-variants option', o => o.map(x => x.value));
     console.log(w, 'products', n, 'variants', vars.length, vars.slice(0, 3));
     if (n < 1000 || vars.length < 1) errors.push(w + ' suggestions missing');
+    await pg.fill('#sheet [name=product]', 'SP011302');
+    await pg.waitForTimeout(200);
+    const byCode = await pg.$$eval('#kv-variants option', o => o.length);
+    if (byCode !== vars.length) errors.push(`${w} code lookup gave ${byCode} variants`);
     const over = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) errors.push(`${w} overflow ${over}px`);
     fs.mkdirSync('shots', { recursive: true });
     await pg.screenshot({ path: `shots/${w}-deposit-kv.png` });
   }
-  await b.close();
+  } catch (e) { errors.push(e.message); } finally { await b.close(); }
   console.log(errors.length ? 'ERRORS ' + errors.join('; ') : 'OK');
   process.exit(errors.length ? 1 : 0);
 })();
