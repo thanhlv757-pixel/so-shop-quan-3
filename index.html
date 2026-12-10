@@ -1041,6 +1041,15 @@ async function saveExpense(form) {
 }
 
 /* Deposit form */
+// KiotViet product names for the product field, fetched once per page load via Edge Function kiotviet-products.
+let kvItems;
+async function fillKvList() {
+  try {
+    kvItems ??= sb.functions.invoke('kiotviet-products').then(({ data, error }) => { if (error) throw error; return data.items || []; });
+    const items = await kvItems, dl = document.getElementById('kv-products');
+    if (dl) dl.innerHTML = items.map(i => `<option value="${esc(i.name)}">${esc(i.code)}</option>`).join('');
+  } catch (e) { kvItems = undefined; console.warn('kiotviet-products failed', e); }
+}
 function depositForm(x) {
   editing = x || null;
   const t = today(), v = x || { date: t, status: 'Đang chờ', quantity: 1, category: 'Vợt', contact_platform: 'Zalo' };
@@ -1052,7 +1061,7 @@ function depositForm(x) {
     ${field('Tài khoản / đường dẫn khách', `<input name="contact_handle" maxlength="200" value="${esc(v.contact_handle)}">`, { name: 'contact_handle' })}
     <div class="two">${field('Loại sản phẩm', `<select name="category">${DEP_CATS.map(c => `<option${c === v.category ? ' selected' : ''}>${c}</option>`).join('')}</select>`, { req: 1, name: 'category' })}
     ${field('Số lượng', `<input name="quantity" type="number" min="1" step="1" value="${v.quantity || 1}" required>`, { req: 1, name: 'quantity' })}</div>
-    ${field('Tên / mã sản phẩm', `<input name="product" maxlength="150" value="${esc(v.product)}" required>`, { req: 1, name: 'product' })}
+    ${field('Tên / mã sản phẩm', `<input name="product" maxlength="150" value="${esc(v.product)}" list="kv-products" autocomplete="off" required><datalist id="kv-products"></datalist>`, { req: 1, name: 'product' })}
     ${field('Size / màu / phiên bản', `<input name="variant" maxlength="100" value="${esc(v.variant)}">`, { name: 'variant' })}
     <div class="two">${field('Ngày nhận cọc', `<input name="date" type="date" max="${t}" value="${v.date}" required>`, { req: 1, name: 'date' })}
     ${field('Tổng tiền cọc (VNĐ)', `<input name="amount" type="number" inputmode="numeric" min="1" step="1000" value="${v.amount || ''}" required>`, { req: 1, name: 'amount' })}</div>
@@ -1060,6 +1069,7 @@ function depositForm(x) {
     ${field('Ngày hoàn tất', `<input name="closed_date" type="date" max="${t}" value="${v.closed_date || ''}"${v.status === 'Đang chờ' ? ' disabled' : ''}>`, { name: 'closed_date', hint: 'Bắt buộc khi đã giao hoặc đã hoàn cọc.' })}</div>
     ${field('Ghi chú', `<textarea name="note" maxlength="500">${esc(v.note)}</textarea>`, { name: 'note' })}`,
     x ? 'Lưu thay đổi' : 'Thêm khách cọc'));
+  fillKvList();
 }
 const OCR_LABELS = { customer: 'tên khách', phone: 'số điện thoại', category: 'loại sản phẩm', product: 'sản phẩm', variant: 'size', date: 'ngày cọc', amount: 'tiền cọc', note: 'ghi chú' };
 async function fillDepositFromImages(input, picked) {
