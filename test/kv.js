@@ -3,6 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
   const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), errors = [];
+  try {
   for (const [w, h, mob] of [[1280, 860, false], [375, 812, true]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob, timezoneId: 'Asia/Ho_Chi_Minh' });
     await ctx.addInitScript(() => localStorage.setItem('sb-jlwayvnokaxiapfaozew-auth-token', JSON.stringify({ access_token: 'x.eyJzdWIiOiJ1MSJ9.y', token_type: 'bearer', expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, refresh_token: 'r', user: { id: 'u1', email: 'test@shop.vn', aud: 'authenticated', role: 'authenticated' } })));
@@ -35,7 +36,7 @@ const fs = require('fs');
     fs.mkdirSync('shots', { recursive: true });
     await pg.screenshot({ path: `shots/${w}-deposit-kv.png` });
   }
-  await b.close();
+  } catch (e) { errors.push(e.message); } finally { await b.close(); }
   console.log(errors.length ? 'ERRORS ' + errors.join('; ') : 'OK');
   process.exit(errors.length ? 1 : 0);
 })();
