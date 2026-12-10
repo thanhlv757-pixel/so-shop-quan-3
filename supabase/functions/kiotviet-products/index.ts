@@ -41,5 +41,7 @@ Deno.serve(async (req) => {
     for (const p of data) if (p?.code || p?.name) items.push({ code: String(p.code ?? ""), name: String(p.fullName || p.name || "") });
     if (data.length < 100 || items.length >= (page.total ?? 0)) break;
   }
+  // shortcut: stops at 20,000 products to bound the loop; raise the limit if the shop ever has more.
+  if (items.length >= 20000) console.warn("kiotviet products truncated at", items.length);
   return json({ items }, 200);
 });
