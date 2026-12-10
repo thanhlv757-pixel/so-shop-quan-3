@@ -5,11 +5,11 @@ import json, sys, openpyxl
 rows = list(openpyxl.load_workbook(sys.argv[1], read_only=True).active.iter_rows(values_only=True))
 g = {}
 for r in (dict(zip(rows[0], x)) for x in rows[1:]):
-    n = (r['Tên hàng'] or '').strip()
+    n = str(r['Tên hàng'] or '').strip()  # Excel may store a numeric name as a number
     if r['Loại hàng'] != 'Hàng hóa' or not n:
         continue
-    e = g.setdefault(n, [r['Mã hàng'], []])
-    v = ' / '.join(p.split(':', 1)[-1].strip() for p in (r['Thuộc tính'] or '').split('|') if p.strip())
+    e = g.setdefault(n, [str(r['Mã hàng'] or ''), []])
+    v = ' / '.join(p.split(':', 1)[-1].strip() for p in str(r['Thuộc tính'] or '').split('|') if p.strip())
     if v and v not in e[1]:
         e[1].append(v)
 out = [[n, c, v] for n, (c, v) in sorted(g.items())]

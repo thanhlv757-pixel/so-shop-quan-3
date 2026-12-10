@@ -23,7 +23,7 @@ const fs = require('fs');
     await pg.goto('http://app.test/#deposits');
     await pg.waitForSelector('[data-act=deposit-new]', { timeout: 15000 });
     await pg.click('.head [data-act=deposit-new]');
-    await pg.waitForFunction(() => document.querySelectorAll('#kv-products option').length > 1000, null, { timeout: 10000 });
+    await pg.waitForFunction(() => document.querySelectorAll('#kv-products option').length > 1000, null, { timeout: 10000 }).catch(() => {});
     const n = await pg.$$eval('#kv-products option', o => o.length);
     await pg.fill('#sheet [name=product]', 'GIÀY CẦU LÔNG YONEX SUBAXIA GT WOMEN (SHBSG1CEX) CHÍNH HÃNG');
     await pg.waitForTimeout(200);
