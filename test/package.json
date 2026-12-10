@@ -7,7 +7,8 @@
     "ui": "node ui.js",
     "login": "node login.js",
     "strings": "node strings.js",
-    "shots": "node shots.js"
+    "shots": "node shots.js",
+    "kv": "node kv.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.45.4",

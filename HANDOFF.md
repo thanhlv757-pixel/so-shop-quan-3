@@ -61,7 +61,8 @@ Form "Thêm khách đặt cọc" có ô "Chọn ảnh" (tối đa 3 ảnh tin nh
 
 **Thêm 23/11/2026:** dán ảnh (Ctrl+V) khi form khách cọc đang mở cũng chạy `fillDepositFromImages` (handler `paste` dùng chung với ảnh bằng chứng chi phí).
 
-**Đang dở (28/11/2026): gợi ý tên sản phẩm từ KiotViet.** Người dùng chọn: giữ nguyên các ô form, chỉ thêm gợi ý khi gõ ô "Tên / mã sản phẩm" (`<datalist>`), danh sách lấy từ file Excel hàng hóa xuất từ KiotViet (Hàng hóa → Xuất file). Chỉ giữ tên + mã hàng (repo công khai, bỏ giá vốn/tồn kho), lưu thành file tĩnh trong repo, không đổi schema. Chưa có file: cần địa chỉ cửa hàng KiotViet (`xxx.kiotviet.vn`) hoặc người dùng tự xuất. Chưa quyết: có cho Gemini chọn tên khớp danh sách không (tùy độ dài danh sách).
+**Gợi ý sản phẩm từ KiotViet (xong 10/12/2026).** Ô "Tên / mã sản phẩm" gợi ý 3.151 tên hàng (`<datalist id="kv-products">`, nhãn = mã hàng); chọn đúng tên thì ô "Size / màu / phiên bản" gợi ý các mẫu của hàng đó (`kv-variants`, giá trị thuộc tính nối bằng " / ", vd `WHITE RED / 36`). Dữ liệu: file tĩnh `kiotviet-products.json` (`[[tên, mã, [mẫu]]]`, chỉ tên/mã/thuộc tính, không giá/tồn vì repo công khai), tải 1 lần khi mở form; lỗi thì form vẫn dùng như cũ. Nguồn: file xuất Hàng hóa → Xuất file ngày 10/12/2026 (9.051 dòng đang kinh doanh, bỏ combo/dịch vụ). **Cập nhật danh sách:** xuất lại file ở KiotViet rồi `cd test && python3 build-catalog.py <file.xlsx>`. Test: `node kv.js` (nếu Playwright không tìm thấy trình duyệt: `CHROMIUM=<đường dẫn chromium> node kv.js`).
+- Đã thử nối thẳng KiotViet Public API (PR #1, đóng, nhánh `claude/kiotviet-products` còn giữ): không làm được vì khóa API nằm ở Thiết lập → Cửa hàng → Bảo mật → Client API, cần admin + OTP; tài khoản ANHMY không có quyền. Chưa quyết: có cho Gemini chọn tên khớp danh sách không.
 
 ## Kiểm thử (thư mục `test/`)
 
