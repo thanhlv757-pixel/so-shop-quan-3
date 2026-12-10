@@ -1055,8 +1055,9 @@ async function fillKvVariants(input) {
   const dl = document.getElementById('kv-variants');
   if (!input || !dl || !kvCatalog) return;
   try {
-    const hit = (await kvCatalog).find(([n]) => n === input.value.trim());
-    dl.innerHTML = (hit ? hit[2] : []).map(v => `<option value="${esc(v)}">`).join('');
+    const v = input.value.trim();
+    const hit = (await kvCatalog).find(([n, c]) => n === v || c === v);
+    dl.innerHTML = (hit ? hit[2] : []).map(x => `<option value="${esc(x)}">`).join('');
   } catch (e) { dl.innerHTML = ''; console.warn('kv variants failed', e); } // drop stale sizes
 }
 function depositForm(x) {
@@ -1112,7 +1113,7 @@ async function fillDepositFromImages(input, picked) {
       if (!o[k] || (el.value && k !== 'date' && k !== 'category')) continue;
       el.value = el.maxLength > 0 ? String(o[k]).slice(0, el.maxLength) : o[k]; el.classList.add('filled'); done.push(OCR_LABELS[k]);
     }
-    fillKvVariants(form.elements.product);
+    if (form.isConnected) fillKvVariants(form.elements.product); // form may have closed while OCR ran
     msg.textContent = (done.length ? `Đã điền: ${done.join(', ')}. Soát lại trước khi lưu.` : 'Không tìm thấy thông tin trong ảnh. Nhập tay các ô bên dưới.') + (viaGemini ? '' : ' Gemini không phản hồi nên đã đọc trên máy, độ chính xác thấp hơn.');
   } catch (e) { msg.textContent = 'Không đọc được ảnh. Kiểm tra mạng rồi thử lại, hoặc nhập tay.'; }
   input.value = ''; input.disabled = false;
