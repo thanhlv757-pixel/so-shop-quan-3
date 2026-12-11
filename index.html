@@ -130,7 +130,8 @@ td.act{width:1%;padding-top:6px;padding-left:4px;padding-right:8px}
 .tag{display:inline-block;font-size:14px;font-weight:500;padding:1px 7px;border-radius:5px;border:1px solid var(--line);background:var(--subtle);color:var(--text);white-space:nowrap}
 .tag.warn{background:var(--warn-soft);border-color:var(--line);color:var(--warn)}
 .tag.ok{background:var(--accent-soft);border-color:var(--line);color:var(--accent)}
-.row-actions{display:flex;gap:2px;justify-content:flex-end}
+.row-actions{display:flex;gap:2px;justify-content:flex-end;align-items:center}
+.btn.sm{min-height:32px;padding:0 10px;margin-right:4px;box-shadow:none}
 .thumbs{display:flex;gap:4px}
 .thumbs button{width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--subtle)}
 .thumbs .more{font-size:14px;font-weight:600;color:var(--text)}
@@ -603,6 +604,7 @@ const ICONS = {
   menu: '<path d="M4 12h16M4 6h16M4 18h16"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
   alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>'
 };
 const ic = (n, label) => `<svg class="i" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${ICONS[n]}</svg>`;
@@ -850,7 +852,7 @@ const VIEW_FN = {
         <td data-label="Tiền cọc" class="num"><b style="color:var(--ink)">${money(x.amount)}</b></td>
         <td data-label="Ngày chờ" class="num">${waitDays(x)}</td>
         <td data-label="Trạng thái"><span class="tag ${x.status === 'Đang chờ' ? 'warn' : x.status === 'Đã giao' ? 'ok' : ''}">${x.status}</span>${x.closed_date ? `<div class="d">${dmy(x.closed_date)}</div>` : ''}</td>
-        <td data-label="" class="act"><div class="row-actions"><button class="icon-btn" data-act="deposit-edit" data-id="${x.id}" aria-label="Sửa cọc của ${esc(x.customer)}" title="Sửa">${ic('edit')}</button><button class="icon-btn" data-act="deposit-del" data-id="${x.id}" aria-label="Xóa cọc của ${esc(x.customer)}" title="Xóa">${ic('trash')}</button></div></td>
+        <td data-label="" class="act"><div class="row-actions">${x.status === 'Đang chờ' ? `<button class="btn sm" data-act="deposit-deliver" data-id="${x.id}" aria-label="Đánh dấu đã giao hàng cho ${esc(x.customer)}">${ic('check')}Đã giao</button>` : ''}<button class="icon-btn" data-act="deposit-edit" data-id="${x.id}" aria-label="Sửa cọc của ${esc(x.customer)}" title="Sửa">${ic('edit')}</button><button class="icon-btn" data-act="deposit-del" data-id="${x.id}" aria-label="Xóa cọc của ${esc(x.customer)}" title="Xóa">${ic('trash')}</button></div></td>
       </tr>`).join('')}</tbody></table></div>`
       : S.deposits.length ? `<div class="empty"><b>Không có khách khớp bộ lọc</b><button class="btn" data-act="clear-dep">Xóa bộ lọc</button></div>`
       : `<div class="empty"><b>Chưa có khách đặt cọc</b>Ghi khách cọc để theo dõi số ngày chờ hàng.<br><button class="btn primary" data-act="deposit-new">${ic('plus')}Thêm khách cọc</button></div>`}
@@ -1131,11 +1133,23 @@ async function saveDeposit(form) {
   const row = { id: editing?.id || crypto.randomUUID(), customer: f.customer.trim(), phone: f.phone.trim(), contact_platform: f.contact_platform, contact_handle: f.contact_handle.trim(),
     category: f.category, product: f.product.trim(), variant: f.variant.trim(), quantity: Math.round(Number(f.quantity)), date: f.date, amount: Math.round(Number(f.amount)),
     status: f.status, closed_date: closed, note: f.note.trim(), updated_at: new Date().toISOString() };
-  const saved = must(await sb.from('deposits').upsert(row).select().single());
+  putDeposit(must(await sb.from('deposits').upsert(row).select().single()));
+  closeDialog('sheet'); render(); toast(editing ? 'Đã lưu khách cọc' : 'Đã thêm khách cọc');
+}
+function putDeposit(saved) {
   S.deposits = S.deposits.filter(x => x.id !== saved.id);
   if (saved.status === 'Đang chờ' || inMonth(saved.date) || (saved.closed_date && inMonth(saved.closed_date))) S.deposits.push(saved);
   S.deposits.sort((a, b) => a.date.localeCompare(b.date));
-  cacheNow(); closeDialog('sheet'); render(); toast(editing ? 'Đã lưu khách cọc' : 'Đã thêm khách cọc');
+  cacheNow();
+}
+// One-tap delivery: closes a pending deposit as of today. Mistakes are fixed in the edit form.
+async function deliverDeposit(id, btn) {
+  const x = S.deposits.find(d => d.id === id); if (!x || x.status !== 'Đang chờ') return;
+  btn.disabled = true;
+  try {
+    putDeposit(must(await sb.from('deposits').update({ status: 'Đã giao', closed_date: today(), updated_at: new Date().toISOString() }).eq('id', id).select().single()));
+  } catch (e) { btn.disabled = false; throw e; }
+  render(); toast(`Đã giao hàng cho ${x.customer}`);
 }
 
 async function saveBudget(amount) {
@@ -1283,6 +1297,7 @@ document.addEventListener('click', async ev => {
       S.expenses = S.expenses.filter(x => x.id !== id); cacheNow(); render(); toast('Đã xóa khoản chi'); }); break; }
     case 'deposit-new': depositForm(); break;
     case 'deposit-edit': depositForm(S.deposits.find(x => x.id === id)); break;
+    case 'deposit-deliver': run(() => deliverDeposit(id, el)); break;
     case 'deposit-del': { const x = S.deposits.find(d => d.id === id); confirmBox('Xóa khách đặt cọc?', `Xóa cọc của “${esc(x.customer)}” (${money(x.amount)}). Không thể hoàn tác.`, 'Xóa khách cọc', async () => {
       must(await sb.from('deposits').delete().eq('id', id)); S.deposits = S.deposits.filter(d => d.id !== id); cacheNow(); render(); toast('Đã xóa khách cọc'); }); break; }
     case 'close-sheet': closeDialog('sheet'); break;

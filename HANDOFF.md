@@ -64,6 +64,8 @@ Form "Thêm khách đặt cọc" có ô "Chọn ảnh" (tối đa 3 ảnh tin nh
 **Gợi ý sản phẩm từ KiotViet (xong 10/12/2026).** Ô "Tên / mã sản phẩm" gợi ý 3.151 tên hàng (`<datalist id="kv-products">`, nhãn = mã hàng); chọn đúng tên thì ô "Size / màu / phiên bản" gợi ý các mẫu của hàng đó (`kv-variants`, giá trị thuộc tính nối bằng " / ", vd `WHITE RED / 36`). Dữ liệu: file tĩnh `kiotviet-products.json` (`[[tên, mã, [mẫu]]]`, chỉ tên/mã/thuộc tính, không giá/tồn vì repo công khai), tải 1 lần khi mở form; lỗi thì form vẫn dùng như cũ. Nguồn: file xuất Hàng hóa → Xuất file ngày 10/12/2026 (9.051 dòng đang kinh doanh, bỏ combo/dịch vụ). **Cập nhật danh sách:** xuất lại file ở KiotViet rồi `cd test && python3 build-catalog.py <file.xlsx>`. Test: `node kv.js` (nếu Playwright không tìm thấy trình duyệt: `CHROMIUM=<đường dẫn chromium> node kv.js`).
 - Đã thử nối thẳng KiotViet Public API (PR #1, đóng, nhánh `claude/kiotviet-products` còn giữ): không làm được vì khóa API nằm ở Thiết lập → Cửa hàng → Bảo mật → Client API, cần admin + OTP; tài khoản ANHMY không có quyền. Chưa quyết: có cho Gemini chọn tên khớp danh sách không.
 
+**Nút "Đã giao" (thêm 11/12/2026).** Mỗi dòng khách cọc đang chờ có nút "Đã giao": bấm một lần là lưu `status = Đã giao`, `closed_date = hôm nay` (hàm `deliverDeposit`), không mở form, báo "Đã giao hàng cho …" hoặc báo lỗi và giữ nguyên đơn. Đơn đã giao tự ra khỏi "đang giữ". Bấm nhầm thì sửa lại trạng thái trong form Sửa. Test: `node deliver.js`.
+
 ## Kiểm thử (thư mục `test/`)
 
 ```
